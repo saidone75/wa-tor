@@ -2,6 +2,7 @@
 
 (ns wa-tor.board
   (:require
+   [clojure.string :as str]
    [reagent.core :as reagent :refer [atom]]
    [wa-tor.logic :as logic]))
 
@@ -45,15 +46,19 @@
 ;; history for stats
 (defonce history-size 400)
 ;; history buffer
-(defonce history (vec (take history-size (repeat []))))
-;; unique id for lines
-(defonce line-id (atom 0))
+(defonce population-history {:samples [] :next-index 0})
 ;; chronon counter
 (defonce chronon 0)
 
 (defn clear-stats! []
-  (set! history (vec (take history-size (repeat []))))
+  (set! population-history {:samples [] :next-index 0})
   (set! chronon 0))
+
+(defn- record-population! [fish sharks]
+  (let [{:keys [samples next-index]} population-history]
+    (set! population-history
+          {:samples (assoc samples next-index [fish sharks])
+           :next-index (mod (inc next-index) history-size)})))
 
 (defn- randomize-board! []
   (clear-stats!)
@@ -71,8 +76,8 @@
     (-> (.getElementById js/document id) (aget "classList") (.toggle "show-modal"))))
 
 (defn- show-stats []
-  (when-not (= "modal show-modal" (-> (.getElementById js/document "usage") (aget "classList") (aget "value")))
-    (-> (.getElementById js/document "stats") (aget "classList") (.add "show-modal"))))
+  (when-not (get @modals-visible "stats")
+    (toggle-modal "stats")))
 
 (defn- toggle [e]
   (if (:start @state)
@@ -172,33 +177,34 @@
         "on"
         [:br]]]]]]])
 
+(def ^:private view-box-height 150)
+(def ^:private graph-stroke-width 3)
+
+(defn- stats-points [samples series magnification]
+  (let [baseline (- view-box-height graph-stroke-width)
+        scale (/ (* (- baseline graph-stroke-width) magnification) area)]
+    (str/join " "
+              (map-indexed (fn [i sample]
+                             (str i "," (- baseline (* scale (nth sample series)))))
+                           samples))))
+
 (defn- stats-graph []
-  [:svg.stats {:id "svg.stats" :width "100%" :height "100%"}
-   (when (and (= "complete" (aget js/document "readyState"))
-              (not (= "modal" (aget (.getElementById js/document "stats") "classList"))))
-     (let [height (aget (.getElementById js/document "svg.stats") "clientHeight")
-           width (aget (.getElementById js/document "svg.stats") "clientWidth")
-           stepx (/ width (:history-window @stats))
-           sw 3]
-       (reset! line-id 0)
-       (loop [history (take-last (:history-window @stats) history) x 0 lines '()]
-         (if-not (next history) lines
-             (recur (drop 1 history) (+ x stepx)
-                    (conj lines
-                          ^{:key (swap! line-id inc)}
-                          [:line
-                           {:x1 (Math/round x)
-                            :x2 (Math/round (+ x stepx))
-                            :y1 (Math/round (+ (- height sw) (* -1 (- height (* 2 sw)) (/ (first (first history)) area))))
-                            :y2 (Math/round (+ (- height sw) (* -1 (- height (* 2 sw)) (/ (first (second history)) area))))
-                            :stroke "gold" :stroke-width sw :stroke-linecap "round"}]
-                          ^{:key (swap! line-id inc)}
-                          [:line
-                           {:x1 (Math/round x)
-                            :x2 (Math/round (+ x stepx))
-                            :y1 (Math/round (+ (- height sw) (* (:magnify-sharks @stats) -1 (- height (* 2 sw)) (/ (second (first history)) area))))
-                            :y2 (Math/round (+ (- height sw) (* (:magnify-sharks @stats) -1 (- height (* 2 sw)) (/ (second (second history)) area))))
-                            :stroke "lightslategray" :stroke-width sw :stroke-linecap "round"}]))))))])
+  (let [{:keys [history-window magnify-sharks]} @stats
+        {:keys [samples next-index]} population-history
+        sample-count (min history-window (count samples))
+        visible-samples (concat (repeat (- history-window sample-count) [0 0])
+                                (map #(nth samples (mod % history-size))
+                                     (range (- next-index sample-count) next-index)))]
+    [:svg.stats {:id "svg.stats" :width "100%" :height "100%"}
+     [:svg {:width "100%" :height "100%"
+            :viewBox (str "0 0 " history-window " " view-box-height)
+            :preserveAspectRatio "none"
+            :fill "none" :stroke-width graph-stroke-width
+            :stroke-linecap "round" :stroke-linejoin "round"}
+      [:polyline {:points (stats-points visible-samples 0 1)
+                  :stroke "gold" :vector-effect "non-scaling-stroke"}]
+      [:polyline {:points (stats-points visible-samples 1 magnify-sharks)
+                  :stroke "lightslategray" :vector-effect "non-scaling-stroke"}]]]))
 
 (defn stats-panel []
   [:div.modal {:id "stats"}
@@ -209,19 +215,19 @@
     [:span {:class "close-button"
             :onClick #(toggle-modal "stats")} "[X]"]
     [:b [:pre "   STATS"]]
-    (let [[sharks fish] (map count (logic/sh-fi (:current-board @board)))]
-      (set! history (vec (drop 1 (conj history [fish sharks]))))
-      [:div
-       (stats-graph)
-       [:pre "fish: " [:b fish] " - sharks: " [:b sharks] " - chronon:" [:b chronon]]
-       "Magnify sharks: " [:b (str (:magnify-sharks @stats) "x")] [:br]
-       "1x "
-       [slider stats :magnify-sharks (:magnify-sharks @stats) 1 5 20]
-       " 5x" [:br]
-       "Stats history window width: " [:b (:history-window @stats)] " chronons"[:br]
-       "100 "
-       [slider stats :history-window (:history-window @stats) 100 400 20 50]
-       " 400"])]])
+    (when (get @modals-visible "stats")
+      (let [[sharks fish] (map count (logic/sh-fi (:current-board @board)))]
+        [:div
+         (stats-graph)
+         [:pre "fish: " [:b fish] " - sharks: " [:b sharks] " - chronon:" [:b chronon]]
+         "Magnify sharks: " [:b (str (:magnify-sharks @stats) "x")] [:br]
+         "1x "
+         [slider stats :magnify-sharks (:magnify-sharks @stats) 1 5 20]
+         " 5x" [:br]
+         "Stats history window width: " [:b (:history-window @stats)] " chronons" [:br]
+         "100 "
+         [slider stats :history-window (:history-window @stats) 100 400 20 50]
+         " 400"]))]])
 
 (defn- block [x y color]
   (set! (.-fillStyle ctx) color)
@@ -267,8 +273,9 @@
           ;; actual update happens here
           current-board (logic/next-chronon board-state)
           [sharks fish] (logic/sh-fi current-board)]
-      (swap! board assoc :prev-board previous-board :current-board current-board)
+      (record-population! (count fish) (count sharks))
       (set! chronon (inc chronon))
+      (swap! board assoc :prev-board previous-board :current-board current-board)
       ;; pause the game if the board is unchanged from last chronon
       (when (and (= sharks prev-sharks)
                  (= fish prev-fish)
