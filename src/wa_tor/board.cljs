@@ -54,7 +54,7 @@
   (set! population-history {:samples [] :next-index 0})
   (set! chronon 0))
 
-(defn- record-population! [fish sharks]
+(defn- record-population! [sharks fish]
   (let [{:keys [samples next-index]} population-history]
     (set! population-history
           {:samples (assoc samples next-index [fish sharks])
@@ -273,7 +273,7 @@
           ;; actual update happens here
           current-board (logic/next-chronon board-state)
           [sharks fish] (logic/sh-fi current-board)]
-      (record-population! (count fish) (count sharks))
+      (record-population! (count sharks) (count fish))
       (set! chronon (inc chronon))
       (swap! board assoc :prev-board previous-board :current-board current-board)
       ;; pause the game if the board is unchanged from last chronon
