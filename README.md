@@ -24,26 +24,28 @@ From the control panel you can set the initial number of fish and sharks, their 
 
 [![stats](https://i.postimg.cc/6QXB2gtv/wa-tor-stats.gif)](https://wa-tor.saidone.org)
 
+## Local development
+
+Install JDK 21 and the Clojure CLI, then run:
+
+```sh
+git clone https://github.com/saidone75/wa-tor.git
+cd wa-tor
+clojure -M:dev -b wa-tor -r
+```
+
+Open [localhost:9500](http://localhost:9500/) to use the Figwheel development server.
+
 ## Deploy your own
 
-Get the sources:
+Run the production build from the project directory with `tar` available:
 
-```$ git clone https://github.com/saidone75/wa-tor.git```
-
-build with:
-
-```
-$ cd wa-tor
-$ lein do clean, fig:min, assemble
-[Figwheel] Validating figwheel-main.edn
-[Figwheel] figwheel-main.edn is valid \(ツ)/
-[Figwheel] Compiling build wa-tor to "resources/public/wa-tor.js"
-[...]
-Writing  target  ->  wa-tor-1.4-archive.tgz
-Done creating assembly
+```sh
+clojure -T:build package
 ```
 
-then just copy/expand the archive into a web server
+Extract `target/wa-tor-1.5-SNAPSHOT-archive.tgz` and serve the contents of
+`htdocs/` with a web server.
 
 ## License
 Copyright (c) 2020-2026 Saidone

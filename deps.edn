@@ -1,0 +1,13 @@
+{:paths ["src" "resources"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.5"}
+        org.clojure/clojurescript {:mvn/version "1.12.145"}
+        reagent/reagent {:mvn/version "2.0.1"}
+        cljsjs/react {:mvn/version "18.3.1-1"}
+        cljsjs/react-dom {:mvn/version "18.3.1-1"}}
+ :aliases
+ {:dev {:extra-paths ["target"]
+        :extra-deps {com.bhauman/figwheel-main {:mvn/version "0.2.20"}
+                     com.bhauman/rebel-readline-cljs {:mvn/version "0.1.5"}}
+        :main-opts ["-m" "figwheel.main"]}
+  :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.12"}}
+          :ns-default build}}}

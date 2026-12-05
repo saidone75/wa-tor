@@ -1,17 +1,31 @@
-*~
+# IntelliJ IDEA
+/.idea/
+/wa-tor.iml
+
+# Clojure CLI and REPLs
+.cpcache/
+.nrepl-port
+.rebel_readline_history
+
+# Build output
+*.class
+*.jar
+/classes/
+/lib/
+/target/
 pom.xml
 pom.xml.asc
-*.jar
-*.class
-/lib/
-/classes/
-/target/
+
+# Legacy Figwheel output
+/resources/public/*.js
+/resources/public/cljs-out/
+
+# Legacy Leiningen files
 /checkouts/
 .lein-deps-sum
-.lein-repl-history
-.lein-plugins/
 .lein-failures
-.nrepl-port
-.cpcache/
-.rebel_readline_history
-/resources/public/*.js
+.lein-plugins/
+.lein-repl-history
+
+# Editor backups
+*~
