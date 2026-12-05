@@ -66,7 +66,9 @@
         ;; neighbours of i
         neighbours (neighbours i w h)
         ;; random nearby free square if any
-        free-square (ffirst (shuffle (filter #(nil? (val %)) (zipmap neighbours (map #(get @board %) neighbours)))))]
+        free-square (some-> (filterv #(nil? (get @board %)) neighbours)
+                            not-empty
+                            rand-nth)]
     (if-not (nil? free-square)
       (if (>= (:age fish) (randomize fbreed))
         ;; reproduce
@@ -84,9 +86,13 @@
         ;; neighbours of i
         neighbours (neighbours i w h)
         ;; random nearby fish if any
-        nearby-fish (ffirst (shuffle (filter #(= 'fish (:type (val %))) (zipmap neighbours (map #(get @board %) neighbours)))))
+        nearby-fish (some-> (filterv #(= 'fish (get-in @board [% :type])) neighbours)
+                            not-empty
+                            rand-nth)
         ;; random nearby free square if any
-        free-square (ffirst (shuffle (filter #(nil? (val %)) (zipmap neighbours (map #(get @board %) neighbours)))))]
+        free-square (some-> (filterv #(nil? (get @board %)) neighbours)
+                            not-empty
+                            rand-nth)]
     (if (>= (:starve shark) (randomize starve))
       ;; shark die from starvation
       (swap! board assoc i nil)
