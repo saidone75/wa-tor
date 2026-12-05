@@ -1,8 +1,7 @@
 ^{:watch-dirs ["src"]
   :css-dirs ["resources/public"]
-  :auto-testing false
-  }
+  :auto-testing false}
 {:main wa-tor.core
- :output-to "resources/public/wa-tor.js"
+ :output-to "target/public/wa-tor.js"
  :output-dir "target/public/js/out"
- }
+ :asset-path "/js/out"}

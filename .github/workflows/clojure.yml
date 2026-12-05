@@ -12,17 +12,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
-    - name: Install dependencies
-      run: lein deps
-    - name: Run tests
-      run: lein test
-    - name: Build
-      run: lein fig:min
-    - name: Package
-      run: lein assemble
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: DeLaGuardo/setup-clojure@13.4
+      with:
+        cli: '1.12.6.1673'
+    - name: Build and package
+      run: clojure -T:build package
     - name: Upload a Build Artifact
-      uses: actions/upload-artifact@v3.1.0
+      uses: actions/upload-artifact@v4
       with:
         name: wa-tor-SNAPSHOT.tgz
         path: target/*.tgz
